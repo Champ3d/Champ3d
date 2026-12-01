@@ -1,11 +1,11 @@
 function [ri2, ro2, thetai2, thetao2] = reduction(ri1,ro1,thetai1,thetao1,d1,d)
     % ---------------------------------------------------------------------
-    ri1 = obj.ri;
-    ro1 = obj.ro;
-    thetai1 = obj.openi;
-    thetao1 = obj.openo;
-    d1 = obj.rwire;
-    d  = obj.rwire;
+%     ri1 = obj.ri;
+%     ro1 = obj.ro;
+%     thetai1 = obj.openi;
+%     thetao1 = obj.openo;
+%     d1 = obj.rwire;
+%     d  = obj.rwire;
     % ---------------------------------------------------------------------
     ri2 = ri1 + d1;               
     ro2 = ro1 - d1;               
@@ -24,7 +24,7 @@ function [ri2, ro2, thetai2, thetao2] = reduction(ri1,ro1,thetai1,thetao1,d1,d)
     
     n_haut = [-u_haut(2),  u_haut(1)];
     n_bas  = [-u_bas(2),   u_bas(1)];
-    
+   
     c1_haut = dot(n_haut, Pi1_haut);
     c1_bas  = dot(n_bas,  Pi1_bas);
     

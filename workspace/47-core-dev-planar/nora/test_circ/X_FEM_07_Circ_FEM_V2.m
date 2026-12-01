@@ -116,7 +116,7 @@ draw.Rx_mblin = FEMM2dRectangle(...
 draw.fine_mesh = FEMM2dRectangle(...
     'ref_point',[0 0],...
     'cen_x',(1.2*Tx_mbl_ro)/2,'cen_y',0,...
-    'len_x',1.2*Tx_mbl_ro,'len_y',1.1*(airgap + Rx_agap + Tx_agap + Rx_fer_t + Tx_fer_t + Rx_mbl_t + Tx_mbl_t));
+    'len_x',1.2*Tx_mbl_ro,'len_y',1.1*(airgap+ Rx_agap + Tx_agap + Rx_fer_t + Tx_fer_t + Rx_mbl_t + Tx_mbl_t));
 % ---
 for i = 1:Tx_nb_turn
     d2nextTurn = (i-1) * 0;
@@ -167,8 +167,8 @@ WPT_CirCoil.add_iscoil('id_coil','RxCoil_1','id_circuit','Rx_phase_1',...
 WPT_CirCoil.add_draw('id_draw','Tx_fer','draw',draw.Tx_fer);
 WPT_CirCoil.add_draw('id_draw','Rx_fer','draw',draw.Rx_fer);
 % ---
-WPT_CirCoil.add_draw('id_draw','Tx_mblin','draw',draw.Tx_mblin);
-WPT_CirCoil.add_draw('id_draw','Rx_mblin','draw',draw.Rx_mblin);
+%WPT_CirCoil.add_draw('id_draw','Tx_mblin','draw',draw.Tx_mblin);
+%WPT_CirCoil.add_draw('id_draw','Rx_mblin','draw',draw.Rx_mblin);
 % ---
 for i = 1:Tx_nb_turn
     id_turn = ['Tx_coil_turn_' num2str(i)];
@@ -188,6 +188,12 @@ WPT_CirCoil.add_draw('id_draw','fine_mesh','draw',draw.fine_mesh);
 WPT_CirCoil.set_dom('id_dom','airbox','id_material','air',...
                      'id_draw','airbox',...
                      'choosed_by','top');
+
+
+%mi_addblocklabel()
+
+
+
 WPT_CirCoil.set_dom('id_dom','fine_mesh','id_material','air',...
                      'id_draw','fine_mesh',...
                      'choosed_by','center','mesh_size',2e-3);
@@ -201,14 +207,14 @@ WPT_CirCoil.set_dom('id_dom','Rx_fer','id_material','ferrite',...
                      'choosed_by','center',...
                      'mesh_size',2e-3);
 % ---
-WPT_CirCoil.set_dom('id_dom','Tx_mblin','id_material','mblin',...
-                     'id_draw','Tx_mblin',...
-                     'choosed_by','center',...
-                     'mesh_size',2e-3);
-WPT_CirCoil.set_dom('id_dom','Rx_mblin','id_material','mblin',...
-                     'id_draw','Rx_mblin',...
-                     'choosed_by','center',...
-                     'mesh_size',2e-3);
+% WPT_CirCoil.set_dom('id_dom','Tx_mblin','id_material','mblin',...
+%                      'id_draw','Tx_mblin',...
+%                      'choosed_by','center',...
+%                      'mesh_size',2e-3);
+% WPT_CirCoil.set_dom('id_dom','Rx_mblin','id_material','mblin',...
+%                      'id_draw','Rx_mblin',...
+%                      'choosed_by','center',...
+%                      'mesh_size',2e-3);
 % ---
 for i = 1:Tx_nb_turn
     id_turn = ['Tx_coil_turn_' num2str(i)];
@@ -217,7 +223,7 @@ for i = 1:Tx_nb_turn
         'id_draw',id_turn, ...
         'id_coil',id_coil,'mesh_size',Tx_wire_rBundle/5);
 end
-% ---
+%---
 for i = 1:Rx_nb_turn
     id_turn = ['Rx_coil_turn_' num2str(i)];
     id_coil = ['RxCoil_' num2str(i)];
@@ -247,28 +253,30 @@ WPT_CirCoil.solve;
 
 %% A in FER
 nbp = 1000;
-px  = linspace(0,Tx_fer_r - 1e-3,nbp);
+px  = linspace(0,Rx_fer_r - 1e-3,nbp);
 % ---
-py  = -(airgap/2 + Tx_agap + Tx_fer_t/2) .* ones(1,nbp);
+py  = (airgap/2 + Rx_agap + Rx_fer_t/2) .* ones(1,nbp);
 AFEM_01 = WPT_CirCoil.getA([px; py]);
 % ---
-py  = -(airgap/2 + Tx_agap + Tx_fer_t/20) .* ones(1,nbp);
+py  = (airgap/2 + Rx_agap + Rx_fer_t/20) .* ones(1,nbp);
 % py  = 0 .* ones(1,nbp);
 AFEM_02 = WPT_CirCoil.getA([px; py]);
 
-figure
+figure(1)
 plot(px, AFEM_01, "r", "LineWidth", 1, "DisplayName", "A - FEM"); hold on
+figure(2)
 plot(px, AFEM_02, "r", "LineWidth", 1, "DisplayName", 'A - FEM'); hold on
 legend;
 
 %% B in FER
 nbp = 1000;
-px  = linspace(0,Tx_fer_r - 1e-3,nbp);
+px  = linspace(0,Rx_fer_r - 1e-3,nbp);
 % ---
-py  = -(airgap/2 + Tx_agap + Tx_fer_t/2) .* ones(1,nbp);
+py  = (airgap/2 + Rx_agap + Rx_fer_t/2) .* ones(1,nbp);
 BFEM_01 = WPT_CirCoil.getB([px; py]);
 
-figure
+figure(5)
+sgtitle("Au milieu du noyau sec")
 subplot(121)
 plot(px, (BFEM_01(1,:)), "r-", "LineWidth", 2, 'DisplayName', 'Bx - FEM'); hold on
 subplot(122)
@@ -277,12 +285,13 @@ legend;
 
 %% B in FER
 nbp = 1000;
-px  = linspace(0,Tx_fer_r - 1e-3,nbp);
+px  = linspace(0,Rx_fer_r - 1e-3,nbp);
 % ---
-py  = -(airgap/2 + Tx_agap + Tx_fer_t/20) .* ones(1,nbp);
+py  =- (airgap/2 + Tx_agap + Tx_fer_t/2) .* ones(1,nbp);
 BFEM_01 = WPT_CirCoil.getB([px; py]);
 
-figure
+figure(6)
+sgtitle("Au debut du noyau")
 subplot(121)
 plot(px, (BFEM_01(1,:)), "r-", "LineWidth", 2, 'DisplayName', 'Bx - FEM'); hold on
 subplot(122)

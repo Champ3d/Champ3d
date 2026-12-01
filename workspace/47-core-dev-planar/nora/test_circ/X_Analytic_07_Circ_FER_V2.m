@@ -5,8 +5,8 @@ clc
 %% Geo parameters
 I1 = 1;
 I2 = 0;
-rtx = 750e-3/2;
-rrx = 750e-3/2;
+rtx = 50e-3; %750e-3/2;
+rrx = 50e-3;
 dmblin = 100e-3;
 mu0 = 4*pi*1e-7;
 rwire = 5e-3;
@@ -15,8 +15,8 @@ Tx_agap = 10e-3; % distance coil-ferrite
 Rx_agap = 10e-3; % distance coil-ferrite
 mur = 2000;
 % ---
-rfertx = rtx + 150e-3; % 50e-3
-rferrx = rrx + 150e-3; % 50e-3
+rfertx = rtx + 450e-3; % 50e-3
+rferrx = rrx + 450e-3; % 50e-3
 tfer = 15e-3;
 tcoil = rwire;
 % --- save
@@ -44,7 +44,7 @@ z0   = -agap/2;
 turn1 = OxyTurnT01b("center",cen0,"z",z0,"r",rtx,"rwire",rwire,"pole",+1);
 % --- images of tx
 d0_eff = tfer;
-nim1 = 20; 
+nim1 = 100; 
 % -------------------------------------------------------------------------
 zim1a = {};
 for i = 1:nim1
@@ -83,16 +83,17 @@ for i = 1:nim1
 end
 % -------------------------------------------------------------------------
 r1 = fmirr3d(rtx,rfertx);
+% r1 = rfertx + (r1 - rferrx)/4;
 imturn2a = {};
-for i = 1:nim1
-    imturn2a{i} = OxyTurnT01b("center",cen0,"z",zim1a{i},"r",r1,"rwire",rwire,"pole",+1);
-end
+% for i = 1:2
+%     imturn2a{i} = OxyTurnT01b("center",cen0,"z",zim1a{i},"r",r1,"rwire",rwire,"pole",+1);
+% end
 % -------------------------------------------------------------------------
 r1 = fmirr3d(rtx,rfertx);
 imturn2b = {};
-for i = 1:nim1
-    imturn2b{i} = OxyTurnT01b("center",cen0,"z",zim1b{i},"r",r1,"rwire",rwire,"pole",+1);
-end
+% for i = 1:2
+%     imturn2b{i} = OxyTurnT01b("center",cen0,"z",zim1b{i},"r",r1,"rwire",rwire,"pole",+1);
+% end
 % -------------------------------------------------------------------------
 
 % --- top coil rx
@@ -115,7 +116,7 @@ z_ = - (agap/2 + Tx_agap + tfer/2);
 zline = z_ .* ones(size(xline));
 node_01 = [xline; yline; zline];
 % ---
-z_ = - (agap/2 + Tx_agap + tfer/20);
+z_ =  (agap/2 + Rx_agap + tfer/20);
 zline = z_ .* ones(size(xline));
 node_02 = [xline; yline; zline];
 
@@ -145,12 +146,12 @@ for i = 1:nim1
 end
 % -------------------------------------------------------------------------
 imcoil2a = {};
-for i = 1:2
+for i = 1:length(imturn2a)
     imcoil2a{i} = OxyCoil5("I",alppp * (alppp)^(i-1) *beta*I1); imcoil2a{i}.add_turn(imturn2a{i});
 end
 % -------------------------------------------------------------------------
 imcoil2b = {};
-for i = 1:2
+for i = 1:length(imturn2b)
     imcoil2b{i} = OxyCoil5("I",alppp * (alppp)^(i-1) *beta*alpha*I1); imcoil2b{i}.add_turn(imturn2b{i});
 end
 
@@ -184,24 +185,25 @@ end
 A_01 = coilsystem.getanode("node",node_01);
 A_02 = coilsystem.getanode("node",node_02);
 % ---
-figure
-plot(xline, A_01(2,:), "Color", f_color(1)); hold on
-plot(xline, A_02(2,:), "Color", f_color(2)); hold on
+% figure(1)
+% plot(xline, A_01(2,:), "Color",'b'); hold on
+% figure(2)
+% plot(xline, A_02(2,:), "Color",'b'); hold on
 
 %%
 B_01 = coilsystem.getbnode("node",node_01);
 B_02 = coilsystem.getbnode("node",node_02);
 % ---
-figure
+figure(3)
 subplot(121)
-plot(xline, B_01(1,:), "Color", f_color(1), 'DisplayName', num2str(1)); hold on
+plot(xline, B_01(1,:), "Color", 'b', 'DisplayName','Bx-AN' ); hold on
 subplot(122)
-plot(xline, B_01(3,:), "Color", f_color(2), 'DisplayName', num2str(2)); hold on
-figure
-subplot(121)
-plot(xline, B_02(1,:), "Color", f_color(1), 'DisplayName', num2str(1)); hold on
-subplot(122)
-plot(xline, B_02(3,:), "Color", f_color(2), 'DisplayName', num2str(2)); hold on
+plot(xline, B_01(3,:), "Color", 'b', 'DisplayName', 'By-AN'); hold on
+% figure(4)
+% subplot(121)
+% plot(xline, B_02(1,:), "Color", 'b', 'DisplayName', 'Bx-AN'); hold on
+% subplot(122)
+% plot(xline, B_02(3,:), "Color", 'b', 'DisplayName', 'By-AN'); hold on
 
 
 

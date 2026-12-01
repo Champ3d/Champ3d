@@ -1,1 +1,0 @@
-flagConfig=1;

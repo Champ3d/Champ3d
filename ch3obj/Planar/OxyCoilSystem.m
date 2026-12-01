@@ -107,7 +107,80 @@ classdef OxyCoilSystem < Xhandle
                 B = B + obj.coil{i}.getbnode("node",args.node);
             end
         end
+
+
+        function A = getanode(obj,args)
+            arguments
+                obj
+                args.node (3,:) {mustBeNumeric}
+            end
+            % ---
+            if ~isfield(args,"node")
+                A = [];
+                return
+            end
+            % ---
+            obj.setup;
+            % ---
+            A = 0;
+            for i = 1:length(obj.coil)
+                A = A + obj.coil{i}.getanode("node",args.node);
+            end
+        end
     end
+
+
+   methods
+         
+
+        function Pprox = perte_proximite(obj)
+
+            arguments
+                obj
+              
+            end
+        
+            Pprox = 0;
+        
+            for i = 1:length(obj.coil)
+                cx = obj.coil{i};
+                Pprox = Pprox + cx.perte_proximite("coil",obj);
+            end
+
+    end
+
+
+    function Pskin = perte_peau(obj)
+
+                Pskin = 0;
+            
+                for i = 1:length(obj.coil)
+                    cx = obj.coil{i};
+                    Pskin = Pskin + cx.perte_peau();
+                end
+
+    end
+
+
+
+
+
+   end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     methods (Access = protected)
       function cpObj = copyElement(obj)
          % --- shallow copy of all properties

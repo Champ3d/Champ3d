@@ -29,6 +29,7 @@ classdef OxyTurnT00b < OxyTurn
         rwire = 1e-6  % +1 or -1
         % ---
         wire
+        litzwire=Litzwire.empty
         dom
     end
     % --- tempo
@@ -40,8 +41,8 @@ classdef OxyTurnT00b < OxyTurn
         rmin = 1e-4
     end
     properties (Hidden)
-        rnum = 100
-        onum = 100
+        rnum = 50
+        onum =50
     end
     % --- Constructors
     methods
@@ -56,6 +57,7 @@ classdef OxyTurnT00b < OxyTurn
                 args.openi {mustBePositive} = 0         % angle in deg
                 args.openo {mustBePositive} = 0         % angle in deg
                 args.pole {mustBeNumeric}   = +1        % +1 or -1
+                args.litzwire {mustBeA(args.litzwire, 'Litzwire')} = Litzwire.empty
             end
             % ---
             obj@OxyTurn;
@@ -73,6 +75,9 @@ classdef OxyTurnT00b < OxyTurn
         function setup(obj)
             obj.makewire;
             obj.makedom;
+             if ~isempty(obj.litzwire) 
+                obj.litzwire.setup;
+             end
         end
     end
     % ---
@@ -217,7 +222,7 @@ classdef OxyTurnT00b < OxyTurn
             % --- XTODO
             % --- inverse sign w.r.t reduce()
             [obj.ri, obj.ro, obj.openi, obj.openo] = ...
-                obj.reduce('distance',-args.distance);
+                obj.reduce('distance',args.distance);
             % ---
         end
         % ----------------------------------------------------------
@@ -481,4 +486,288 @@ classdef OxyTurnT00b < OxyTurn
         end
         % -----------------------------------------------------------------
     end
+
+
+ methods
+
+%------------------------------------------------ perte par proximité version à 12------------------------------------------------------------------
+
+function L=longueur(obj)
+
+     dl = obj.dom.mean.len;
+        
+            
+     len = vecnorm(dl, 2, 1);
+     L=sum(len);
+
+
+
+end
+
+
+
+
+
+
+function [He,t,Lpart] = externfield(obj, args)
+        
+            arguments
+                obj
+                args.coil {mustBeA(args.coil, "OxyCoilSystem")}
+                args.I = 1
+            end
+        
+            mu0 = 4*pi*1e-7;
+        
+            cpy = obj';
+            I = -args.I;
+        
+            cen = f_tocolv(obj.center);
+            cen = cen(1:2);
+        
+            ai1 = obj.dir - obj.openi/2;
+            ai2 = obj.dir + obj.openi/2;
+            ao1 = obj.dir - obj.openo/2;
+            ao2 = obj.dir + obj.openo/2;
+        
+            P11 = [obj.ri*cosd(ai1); obj.ri*sind(ai1)] + cen;
+            P21 = [obj.ri*cosd(ai2); obj.ri*sind(ai2)] + cen;
+        
+            P12 = [obj.ro*cosd(ao1); obj.ro*sind(ao1)] + cen;
+            P22 = [obj.ro*cosd(ao2); obj.ro*sind(ao2)] + cen;
+        
+            theta_i = [ai1, (ai1 + ai2)/2, ai2];
+            theta_o = [ao1, (ao1 + ao2)/2, ao2];
+        
+            arc_i = [cen(1) + obj.ri*cosd(theta_i);cen(2) + obj.ri*sind(theta_i);obj.z*ones(1,3)];
+        
+            arc_o = [cen(1) + obj.ro*cosd(theta_o);cen(2) + obj.ro*sind(theta_o);obj.z*ones(1,3)];
+        
+            seg_1_xy = [P11, (P11 + P12)/2, P12];
+            seg_2_xy = [P21, (P21 + P22)/2, P22];
+        
+            seg_1 = [seg_1_xy;obj.z*ones(1,3)];
+        
+            seg_2 = [seg_2_xy;obj.z*ones(1,3)];
+        
+            node = [arc_i, arc_o, seg_1, seg_2];
+        
+            t_arc_i = [-sind(theta_i);cosd(theta_i);zeros(1,3)];
+        
+            t_arc_o = [-sind(theta_o);cosd(theta_o);zeros(1,3)];
+        
+            t_seg_1 = [P12 - P11; 0];
+            t_seg_1 = t_seg_1/norm(t_seg_1);
+            t_seg_1 = repmat(t_seg_1,1,3);
+        
+            t_seg_2 = [P22 - P21; 0];
+            t_seg_2 = t_seg_2/norm(t_seg_2);
+            t_seg_2 = repmat(t_seg_2,1,3);
+        
+            t = [t_arc_i, t_arc_o, t_seg_1, t_seg_2];
+        
+            Lpart = [obj.ri*abs(ai2-ai1)*pi/180, obj.ro*abs(ao2-ao1)*pi/180,norm(P12-P11),norm(P22-P21)];
+        
+            Be = args.coil.getbnode("node",node) + cpy.getbnode("node",node,"I",I);
+        
+            He = Be/mu0;
+
+end
+
+
+
+
+
+function Pprox = perte_proximite(obj, args)
+        
+            arguments
+                obj
+                args.coil {mustBeA(args.coil, "OxyCoilSystem")}
+                args.I = 1
+            end
+        
+            if isempty(obj.litzwire)
+                error("Aucun fil de Litz n'est associé à cette spire.");
+            end
+        
+            obj.litzwire.setup();
+        
+            [He,t,Lpart] = obj.externfield( "coil",args.coil, "I",args.I);
+        
+            H_lg = sum(He.*t,1);
+        
+            He_transv = He - t.*H_lg;
+        
+            He_transv2 = sum(abs(He_transv).^2,1);
+            H_lg2 = abs(H_lg).^2;
+        
+            terme_I = abs(args.I)^2/(2*pi^2*obj.litzwire.da^2);
+        
+            poids = repelem(Lpart,3).* repmat([1 4 1]/6,1,4);
+        
+            integrale_transv = sum((He_transv2 + terme_I).*poids);
+        
+            integrale_lg = sum(H_lg2.*poids);
+        
+            P_transv = obj.litzwire.nb_strand * obj.litzwire.Rdc * obj.litzwire.Gr * integrale_transv;
+        
+            P_lg = 0.5 * obj.litzwire.nb_strand * obj.litzwire.Klg * integrale_lg;
+        
+            Pprox = P_transv + P_lg;
+
+end
+
+
+%------------------------------------------------ perte par proximité version à integrale ------------------------------------------------------------------
+% 
+%     function He = externfield(obj, args)
+% 
+%         arguments
+%             obj
+%             args.coil {mustBeA(args.coil, "OxyCoilSystem")}
+%             args.I = 1
+%         end
+%     
+%         mu0 = 4*pi*1e-7;
+%     
+%        
+%         cpy = obj';
+%         I=-args.I;
+%     
+%       
+%         node = obj.dom.mean.node;
+%     
+%         
+%         Be = args.coil.getbnode("node", node) + cpy.getbnode("node", node,"I",I);
+%     
+%         He = Be ./ mu0;
+%     end
+% 
+%  
+%     function Pprox = perte_proximite(obj, args)
+% 
+%             arguments
+%                 obj
+%                 args.coil {mustBeA(args.coil, "OxyCoilSystem")}
+%                 args.I = 1
+%             end
+%         
+%             if isempty(obj.litzwire)
+%                 error("Aucun fil de Litz n'est associé à cette spire.");
+%             end
+%         
+%             obj.litzwire.setup();
+%         
+%            
+%             He = obj.externfield( "coil", args.coil, "I", args.I);
+%         
+%           
+%             dl = obj.dom.mean.len;
+%         
+%             
+%             len = vecnorm(dl, 2, 1);
+%         
+%           
+%         
+%           
+%             t = dl ./ len;
+%         
+%             
+%             H_lg = sum(He .* t, 1);
+%         
+%          
+%             He_transv = He - t .* H_lg;
+%         
+%            
+%             He_transv2 = sum(abs(He_transv).^2, 1);
+%             H_lg2 = abs(H_lg).^2;
+%         
+%             % Terme lié au courant propre
+%             terme_I = abs(args.I)^2 /(2*pi^2*obj.litzwire.da^2);
+%         
+%             % Contribution transverse
+%             P_transv = obj.litzwire.nb_strand * obj.litzwire.Rdc * obj.litzwire.Gr * sum((He_transv2 + terme_I).*len);
+%         
+%             
+%             P_lg = 0.5  * obj.litzwire.nb_strand * obj.litzwire.Klg * sum(H_lg2.*len);
+%         
+%             Pprox = P_transv + P_lg;
+% 
+% end
+% 
+% 
+% 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    function Pskin = perte_peau(obj,args)
+
+                 arguments
+                    obj
+                    args.I = 1
+                end
+
+
+                if isempty(obj.litzwire)
+                    error("Aucun fil de Litz n'est associé à cette spire.");
+                end
+                 obj.litzwire.setup;
+                len = vecnorm(obj.dom.mean.len, 2, 1);
+            
+                courant_brin = args.I / obj.litzwire.nb_strand;
+            
+                pskin_lineique = obj.litzwire.nb_strand * obj.litzwire.Rdc * obj.litzwire.Fr * abs(courant_brin)^2;
+            
+                Pskin = pskin_lineique * sum(len);
+
+     end
+
+
+ end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 end

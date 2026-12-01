@@ -29,6 +29,8 @@ classdef OxyCoil6 < Xhandle
         imagecoil_up = {}
         imagecoil_down = {}
         imagesys = []
+        imagecoil_doubledown= {}
+        imagecoil_doubleup= {}
     end
     % --- tempo
     properties
@@ -107,6 +109,7 @@ classdef OxyCoil6 < Xhandle
                 
                obj.turn{i}.ri=ri;
                obj.turn{i}.ro=ro;
+               obj.turn{i}.pole=-obj.turn{i}.pole;
             end
             % ---
             obj.setup_basic;
@@ -150,11 +153,11 @@ classdef OxyCoil6 < Xhandle
                 end
             end
             % ---
-            obj.generateimage;
+           
             obj.makeimage_in;
             obj.makeimage_up;
             obj.makeimage_down;
-            
+          
         end
         % ---
         function plot(obj,args)
@@ -263,17 +266,19 @@ classdef OxyCoil6 < Xhandle
                 id_up = [];
                 id_do = [];
             else
-                [zdown, zup] = obj.zmplate;
+                [z1down, z1up] = obj.zmplate;
+                
                 % ---
-                id_in  = find(args.node(3,:) <= zup & args.node(3,:) >= zdown);
-                id_up  = find(args.node(3,:) > zup);
-                id_do  = find(args.node(3,:) < zdown);
-                % ---
+                id_in  = find(args.node(3,:) <= z1up & args.node(3,:) >= z1down);
+                id_up  = find(args.node(3,:) > z1up);
+                id_do  = find(args.node(3,:) < z1down );
+
             end
             A = zeros(3,size(args.node,2));
             node_in   = args.node(:, id_in);
             node_up   = args.node(:, id_up);
             node_down = args.node(:, id_do);
+
             % --- XTODO --- up, down
             for i = 1:length(obj.turn)
                 tx = obj.turn{i};
@@ -304,6 +309,22 @@ classdef OxyCoil6 < Xhandle
                     A(:,id_do) = A(:,id_do) + tx.getanode("node",node_down,"I",cx.I);
                 end
             end
+%            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         end
         function fl = getbds(obj,coil_obj)
             % ---
@@ -405,152 +426,278 @@ classdef OxyCoil6 < Xhandle
             end
         end
     end
-    methods (Access = protected)
 
-     function  generateimage(obj)
+
+methods 
+
+    function Pprox = perte_proximite(obj, args)
+
+            arguments
+                obj
+                args.coil {mustBeA(args.coil, "OxyCoilSystem")}
+            end
+        
+            Pprox = 0;
+        
+            for i = 1:length(obj.turn)
+                tx = obj.turn{i};
+                Pprox = Pprox + tx.perte_proximite("coil", args.coil,"I",obj.I);
+            end
+
+    end
+
+
+    function Pskin = perte_peau(obj)
+
+                Pskin = 0;
             
-                c0=obj;
-                z1primaire=obj.mplate{1}.z;
-                z1secondaire=obj.mplate{2}.z;
-                epaisseur1=obj.mplate{1}.thickness;
-                epaisseur2=obj.mplate{2}.thickness;
-                mur=obj.mplate{1}.mur;
-                alpha = (mur - 1)/(mur + 1);
-                beta  = 1 + alpha;
-            
-            
-            obj.imagesys = OxyImageSystemb( ...
-                "kmax", obj.imagelevel, ...
-                "z1primaire", z1primaire, ...
-                "z1secondaire", z1secondaire, ...
-                "alpha", alpha, ...
-                "beta", beta);
-            
-             obj.imagesys.setup();
-            
-            zinterface = [z1primaire - epaisseur1;z1primaire;z1secondaire;z1secondaire + epaisseur2];
-            
-               %-------------------------------------- sous groupe 1----------------------------------%
-            interfaceOrder = repmat([2 1 3 4],1,obj.imagelevel);
-            a_traiter_region1 = {};
-            a_traiter_region2 = {};
-            a_traiter_region3 = {};
-            a_traiter_region4 = {};
-            a_traiter_region5 = {};
-            
-            obj.imagesys.addregion3(c0,3,2);
-            a_traiter_region3{end+1} =  obj.imagesys.imageregion3{end};
-                    
-                  for i=1:length(interfaceOrder)
-                       interface=interfaceOrder(i); 
-                       switch interface
-                            case 2
-                                [ obj.imagesys, a_traiter_region2, a_traiter_region3] = traiter_interface2( obj.imagesys, a_traiter_region2, a_traiter_region3, zinterface, alpha, beta);
-                        
-                             case 1
-                                 [ obj.imagesys, a_traiter_region1, a_traiter_region2] = traiter_interface1( obj.imagesys, a_traiter_region1, a_traiter_region2, zinterface, alpha, beta);
-            
-                        
-                            case 3
-                          
-                                [ obj.imagesys, a_traiter_region3, a_traiter_region4]=traiter_interface3( obj.imagesys, a_traiter_region3, a_traiter_region4, zinterface, alpha, beta);
-                        
-                           case 4
-                              [ obj.imagesys, a_traiter_region4, a_traiter_region5] = traiter_interface4( obj.imagesys, a_traiter_region4, a_traiter_region5, zinterface, alpha, beta);
-                      end
-                    
-                  end
+                for i = 1:length(obj.turn)
+                    tx = obj.turn{i};
+                    Pskin = Pskin + tx.perte_peau("I",obj.I);
+                end
+
+    end
 
 
 
-                  %------------------------------------- sous groupe 2--------------------------------------------------------
 
-                    interfaceOrder = repmat([3 4 2 1],1,obj.imagelevel);
-                    a_traiter_region1 = {};
-                    a_traiter_region2 = {};
-                    a_traiter_region3 = {};
-                    a_traiter_region4 = {};
-                    a_traiter_region5 = {};
-                    
-                    
-                    a_traiter_region3{end+1} = struct("coil",c0,"region",3,"next_interface",3,"deja_traite", false);
-                            
-                          for i=1:length(interfaceOrder)
-                               interface=interfaceOrder(i); 
-                               switch interface
-                                    case 2
-                                        [ obj.imagesys, a_traiter_region2, a_traiter_region3] = traiter_interface2( obj.imagesys, a_traiter_region2, a_traiter_region3, zinterface, alpha, beta);
-                                
-                                     case 1
-                                         [ obj.imagesys, a_traiter_region1, a_traiter_region2] = traiter_interface1( obj.imagesys, a_traiter_region1, a_traiter_region2, zinterface, alpha, beta);
-                    
-                                
-                                    case 3
-                                  
-                                        [ obj.imagesys, a_traiter_region3, a_traiter_region4]=traiter_interface3( obj.imagesys, a_traiter_region3, a_traiter_region4, zinterface, alpha, beta);
-                                
-                                   case 4
-                                      [ obj.imagesys, a_traiter_region4, a_traiter_region5] = traiter_interface4( obj.imagesys, a_traiter_region4, a_traiter_region5, zinterface, alpha, beta);
-                              end
-                            
-                          end
+
+
+
+
 
 end
 
-  function makeimage_in(obj)
-            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    methods (Access = protected)
+
+ function makeimage_in(obj)
+            % ---
             obj.imagecoil_in = {};
-
-            if isempty(obj.imagesys)
+            nbplate = length(obj.mplate);
+            % ---
+            if (nbplate == 0 || obj.mplate{1}.mur==1)
                 return
             end
-
-            for i = 1:length(obj.imagesys.imageregion3)
-                  obj.imagecoil_in{end+1} = obj.imagesys.imageregion3{i}.coil;
+            % --- order --- XTODO more than 2
+            if nbplate == 1
+                imorder = 1;
+            elseif nbplate == 2
+                imorder = zeros(2, 2 * obj.imagelevel);
+                imorder(1,:) = repmat([1 2],1,obj.imagelevel);
+                imorder(2,:) = repmat([2 1],1,obj.imagelevel);
             end
-
-             for i=1:length(obj.mplate)
-                 imc=obj';
-                 imc.zmirrow(obj.mplate{i}.z);
-                 imc.rmirrow(obj.mplate{i}.r);
-                 obj.imagecoil_in{end+1} =imc;
-
-             end
+            % ---
+            imcoil = {};
+            corimcoil={};
 
 
-  end
-        function makeimage_up(obj)
+
+
+            for i = 1:length(obj.mplate)      % nb of series
+                imor = imorder(i,:);
+                k = 0;
+                for j = 1:length(imor)        % plate after plate
+                    k = k + 1;
+                    if k == 1
+                        c0 = obj;
+                    else
+                        c0 = imcoil{end};
+                    end
+                    % ---
+                    zmir = obj.mplate{imor(j)}.z;
+                    coeI = ((obj.mplate{imor(j)}.mur - 1) / (obj.mplate{imor(j)}.mur + 1)) ;
+                    % ---
+                    imc = c0';
+                    imc.mplate = {};    % !!!
+                    imc.zmirrow(zmir);
+                    imc.I = coeI * c0.I;
+                    % ---
+                    imcoil{end+1} = imc;
+
+                end
+            end
+    
+    % --- Correction radiale ---
+    if nbplate == 1
+        plaqueRadiale = obj.mplate{1};
+    elseif obj.mplate{1}.r >= obj.mplate{2}.r
+        plaqueRadiale = obj.mplate{1};
+    else
+        plaqueRadiale = obj.mplate{2};
+    end
+    
+    rayon = plaqueRadiale.r;
+    mur = plaqueRadiale.mur;
+    alphaRadial = (mur - 1) / (mur + 1);
+    
+    % Image radiale de la bobine réelle
+    imc = obj';
+    imc.mplate = {};
+    imc.rmirrow(rayon);
+    imc.I = -alphaRadial * obj.I;
+    imcoil{end+1} = imc;
+    
+    % Images radiales des réflexions axiales de premier ordre
+    for j = 1:nbplate
+        plaqueAxiale = obj.mplate{j};
+        murAxial = plaqueAxiale.mur;
+        alphaAxial = (murAxial - 1) / (murAxial + 1);
+    
+        imc = obj';
+        imc.mplate = {};
+        imc.zmirrow(plaqueAxiale.z);
+        imc.rmirrow(rayon);
+        imc.I = -alphaAxial^2 * obj.I;
+        imcoil{end+1} = imc;
+    end
+    
+    obj.imagecoil_in = imcoil;
+ end
+
+
+ function makeimage_up(obj)
             obj.imagecoil_up = {};
+            imcoila = {};
+            imcoilb={};
+            corcoil={};
+    %------------------------------------------------------ sous groupe 1-----------------------------------------
+     for j = 1:length(obj.mplate)
+    
+        alpha = (obj.mplate{j}.mur - 1) / (obj.mplate{j}.mur + 1);
+        beta  = 1 + alpha;
+    
+        for i = 1:obj.imagelevel
+    
+            if i == 1
+                imc = obj';
+                imc.I = beta * alpha^(2-j) * obj.I;
+                                                                                                                           
+                if j == 1
+                    imc.zmirrow(obj.mplate{j}.z);
+                end
+    
+            else
+                c0 = imcoila{end};
+                imc = c0';
+                imc.I = -alpha * c0.I;
+    
+                zmir = obj.mplate{2}.z + (mod(i,2)==0) * obj.mplate{2}.thickness;
+                imc.zmirrow(zmir);
+            end
+    
+            imcoila{end+1} = imc;
+        end
+    end
+ 
 
-            if isempty(obj.imagesys)
-                return
+
+
+%     
+%     for i=1:15
+%          imcor1=imcoila{i}';
+%          imcor1.I=-alpha*imcoila{i}.I;
+%          imcor1.rmirrow(obj.mplate{1}.r);
+%          corcoil{end+1}=imcor1;
+%     
+%          imcor2=imcoila{i+obj.imagelevel}';
+%          imcor2.I=-alpha*imcoila{i+obj.imagelevel}.I;
+%          imcor2.rmirrow(obj.mplate{1}.r);
+%          corcoil{end+1}=imcor2;
+%     
+%     end
+     
+
+    
+    
+    
+   obj.imagecoil_up = [imcoila, imcoilb,corcoil];
+
+end
+
+      
+
+
+
+
+
+function makeimage_down(obj)
+       obj.imagecoil_down = {};
+    imcoila = {};
+    imcoilb={};
+    corcoil={};
+%------------------------------------------------------ sous groupe 1-----------------------------------------
+ for j = 1:length(obj.mplate)
+
+    alpha = (obj.mplate{j}.mur - 1) / (obj.mplate{j}.mur + 1);
+    beta  = 1 + alpha;
+
+    for i = 1:obj.imagelevel
+
+        if i == 1
+            imc = obj';
+            imc.I = beta * alpha^(j-1) * obj.I;
+
+            if j == 2
+                imc.zmirrow(obj.mplate{j}.z);
             end
 
+        else
+            c0 = imcoila{end};
+            imc = c0';
+            imc.I = -alpha * c0.I;
 
-             for i = 1:length(obj.imagesys.imageregion4)
-                  obj.imagecoil_up{end+1} = obj.imagesys.imageregion4{i}.coil;
-            end
+            zmir = obj.mplate{1}.z - (mod(i,2)==0) * obj.mplate{1}.thickness;
+            imc.zmirrow(zmir);
         end
 
+        imcoila{end+1} = imc;
+    end
+end
+
+
+% for i=1:15
+%      imcor1=imcoila{i}';
+%      imcor1.I=-alpha*imcoila{i}.I;
+%      imcor1.rmirrow(obj.mplate{1}.r);
+%      corcoil{end+1}=imcor1';
+% 
+%      imcor2=imcoila{i+obj.imagelevel}';
+%      imcor2.I=-alpha*imcoila{i+obj.imagelevel}.I;
+%      imcor2.rmirrow(obj.mplate{1}.r);
+%      corcoil{end+1}=imcor2';
+% 
+% end
 
 
 
 
+obj.imagecoil_down = [imcoila, imcoilb,corcoil];
 
-
-        function makeimage_down(obj)
-           obj.imagecoil_down = {};
-
-            if isempty(obj.imagesys)
-                return
-            end
-            
-             for i = 1:length(obj.imagesys.imageregion2)
-                  obj.imagecoil_down{end+1} = obj.imagesys.imageregion2{i}.coil;
-             end
-
-
-        end
+end      
 
 
 
@@ -565,6 +712,25 @@ end
             zdown = min(z);
             zup = max(z);
         end
+
+
+        function [idown, iup] = implate(obj)
+            
+            [zdown,zup]=obj.zmplate;
+            if(obj.mplate{1}.z==zdown)
+               idown=1;
+               iup=2;
+            else
+
+               idown=2;
+               iup=1;
+            end
+        end
+
+
+
+
+
         function zimage = reflectz(obj,args)
             arguments
                 obj

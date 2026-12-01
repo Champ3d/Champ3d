@@ -42,9 +42,15 @@ classdef  OxyMplate < Xhandle
         rmin = 1e-4
     end
     properties (Hidden)
+%         rnum = 50
+%         anum = 40
+%         znum= 20
+%         coeff=15
+
         rnum = 30
-        anum = 50
+        anum = 30
         znum= 30
+        coeff=15
     end
     % --- Constructors
     methods
@@ -145,33 +151,71 @@ classdef  OxyMplate < Xhandle
   methods
      
 
-      function  B = getbnode(obj)
-              arguments
+      function B = getbnode(obj)
+            arguments
                 obj
-       
             end
         
-            B = 0;
-            for i = 1:length(obj.coilsystem.coil)
-                B = B + obj.coilsystem.coil{i}.getbnode("node",obj.dom.node);
-            end
-
-         end
+            B = obj.coilsystem.getbnode("node", obj.dom.node);
+      end
 
 
 
 
-         function perte=getperte(obj)
+      function [perte,champ_perte]=getperte(obj)
             
              B=obj.getbnode;
              V = obj.dom.volume(:).';   
              cst=(obj.kappa*obj.fr^(obj.alpha));
-             p = cst * sum(abs(B).^obj.beta, 1);
+             p = cst .* vecnorm(B, 2, 1) .^obj.beta  ;
+             champ_perte=p ;
              perte = sum(p .* V); 
+             %densite_perte=perte/sum(V);
 
          end
 
-     end
+
+    function perte=plotperte(obj)
+
+        [perte, champ_perte] = obj.getperte();
+    
+        x = obj.dom.node(1,:);
+        y = obj.dom.node(2,:);
+        z = obj.dom.node(3,:);
+    
+        figure;
+    
+        scatter3(x, y, z, 30, champ_perte, 'filled');
+        colormap(turbo(256)); 
+        colorbar;
+        xlabel('x (m)');
+        ylabel('y (m)');
+        zlabel('z (m)');
+        title('Cartographie des pertes');
+    
+        axis equal;
+        view(3);
+
+  end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+end
 
 
 
@@ -213,7 +257,7 @@ classdef  OxyMplate < Xhandle
                 
                 
                 u = linspace(0, 1, obj.rnum);
-                p=0.7;
+                p=1.0;
                 %rdiv = R * sqrt(u);
                 rdiv = R * u.^p;
                 rcen = (rdiv(1:end-1) + rdiv(2:end))/2;
@@ -227,7 +271,7 @@ classdef  OxyMplate < Xhandle
                
                epsr = 0.2*rdiv(2);
                x_ = [x_, epsr];
-               y_ = [y_, 0];
+               y_ = [y_, obj.center(2)];
                s_ = [s_, pi*rdiv(2)^2];
 
 
@@ -278,8 +322,89 @@ classdef  OxyMplate < Xhandle
                 end
                 
                 obj.dom.volume = v_;
+                obj.dom.size=length(v_);
 
         end
+
+% 
+%       function makedom(obj)
+%         
+%             obj.dom = struct();
+%             obj.dom.node = [];
+%             obj.dom.area = [];
+%             obj.dom.volume = [];
+%         
+%             v_ = [];
+%         
+%             R = obj.r;
+%         
+%             model = createpde();
+%         
+%             C1 = [1; obj.center(1); obj.center(2); R];
+%         
+%             g = decsg(C1);
+%         
+%             geometryFromEdges(model,g);
+%         
+%             mesh = generateMesh(model, 'Hmax', R/obj.coeff, 'GeometricOrder','linear');
+%         
+%             node2D = mesh.Nodes;
+%             tri    = mesh.Elements;
+%         
+%             x = node2D(1,:);
+%             y = node2D(2,:);
+%         
+%             % barycentres
+%             x_c = (x(tri(1,:)) + x(tri(2,:)) + x(tri(3,:))) / 3;
+%             y_c = (y(tri(1,:)) + y(tri(2,:)) + y(tri(3,:))) / 3;
+%         
+%             % sommets des triangles
+%             x1 = x(tri(1,:));
+%             y1 = y(tri(1,:));
+%         
+%             x2 = x(tri(2,:));
+%             y2 = y(tri(2,:));
+%         
+%             x3 = x(tri(3,:));
+%             y3 = y(tri(3,:));
+%         
+%             % aire de chaque triangle
+%             S = 0.5 * abs( (x2-x1).*(y3-y1) - (x3-x1).*(y2-y1));
+%         
+%             obj.dom.area = S;
+%         
+%             % discrétisation suivant z
+%             z1 = min(obj.z1,obj.z2);
+%             z2 = max(obj.z1,obj.z2);
+%         
+%             zdiv = linspace(z1,z2,obj.znum+1);
+%             zcen = (zdiv(1:end-1) + zdiv(2:end))/2;
+%             dz   = diff(zdiv);
+%         
+%             for iz = 1:length(zcen)
+%         
+%                 z_c = zcen(iz)*ones(size(x_c));
+%         
+%                 obj.dom.node = [obj.dom.node, [x_c;y_c;z_c]];
+%         
+%                 v_ = [v_, dz(iz)*S];
+%         
+%             end
+%         
+%             obj.dom.volume = v_;
+%             obj.dom.size=length(v_);
+% 
+% end
+% 
+% 
+% 
+
+
+
+
+
+
+
     end
 
    
