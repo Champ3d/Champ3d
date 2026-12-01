@@ -84,50 +84,5 @@ classdef VectorField < Field
             end
             % ---
         end
-        % -----------------------------------------------------------------
-        % function val = cdot(obj,vector_field)
-        %     arguments
-        %         obj
-        %         vector_field
-        %     end
-        %     % ---
-        %     if nargin <= 1
-        %         if isa(obj,'ElemField')
-        %             gindex = 1:obj.parent_model.parent_mesh.nb_elem;
-        %         elseif isa(obj,'FaceField')
-        %             gindex = 1:obj.parent_model.parent_mesh.nb_face;
-        %         end
-        %     end
-        %     % ---
-        %     if isempty(gindex)
-        %         val = [];
-        %         return
-        %     end
-        %     % ---
-        %     if isa(vector_field,'VectorArray')
-        %         % ---
-        %         if isa(obj,'ElemField')
-        %             [gindex, ~, lindex] = intersect(gindex,vector_field.parent_dom.gindex);
-        %         elseif isa(obj,'FaceField')
-        %             [gindex, ~, lindex] = intersect(gindex,vector_field.parent_dom.gindex);
-        %         end
-        %         % ---
-        %         Vin = obj.cvalue(gindex);
-        %         Vfi = vector_field.getvalue(lindex);
-        % 
-        %     elseif isa(vector_field,'ElemField') || isa(vector_field,'FaceField')
-        %         Vin = obj.cvalue(gindex);
-        %         Vfi = vector_field.cvalue(gindex);
-        % 
-        %     elseif isnumeric(vector_field)
-        %         Vin = obj.cvalue(gindex);
-        %         Vfi = Array.vector(vector_field);
-        %     end
-        %     % ---
-        %     val = Array.dot(Vin,Vfi);
-        % end
-        % -----------------------------------------------------------------
-
-        % -----------------------------------------------------------------
     end
 end

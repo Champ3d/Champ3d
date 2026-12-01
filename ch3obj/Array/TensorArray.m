@@ -41,30 +41,39 @@ classdef TensorArray < Array
             % ---
         end
     end
-
+    % --- usage
+    % tao = tao0();
+    % tao = tao0([1 3 2]);
+    % tao = tao1 +-*/ tao2;
+    % field = field +-*/ tao;
+    % numval = tao.value
+    % numval =+ tao0();
+    % numval =+ tao0([1 3 2]);
+    % numval =+ tao1 +-*/ tao2;
+    % numval = obj(lindex).value
     % --- obj's methods - ([...])
     methods
         %-------------------------------------------------------------------
-        function taout = subsref(obj,lidstruct)
+        function taout = subsref(obj,gidstruct)
             % ---
-            % taobj([...])
-            % taobj([])
+            % taobj([...]) --> give a copy using sub array
+            % taobj()      --> give an identical copy
             % ---
-            switch lidstruct(1).type
+            switch gidstruct(1).type
                 case '()'
-                    if isempty(lidstruct(1).subs)
-                        lindex = 1:size(obj.value,1);
+                    if isempty(gidstruct(1).subs)
+                        gindex = 1:size(obj.value,1);
                     else
-                        lindex = lidstruct(1).subs{1};
+                        gindex = gidstruct(1).subs{1};
                     end
                     % ---
-                    if isempty(lindex)
+                    if isempty(gindex)
                         val = [];
                     else
                         if numel(obj.value) == 1
                             val = obj.value;
                         else
-                            val = obj.value(lindex,:,:);
+                            val = obj.value(gindex,:,:);
                         end
                     end
                     % ---
@@ -74,9 +83,9 @@ classdef TensorArray < Array
                 otherwise
                     % builtin behavior
                     try
-                        taout = builtin('subsref', obj, lidstruct);
+                        taout = builtin('subsref', obj, gidstruct);
                     catch
-                        builtin('subsref', obj, lidstruct);
+                        builtin('subsref', obj, gidstruct);
                     end
             end
         end
