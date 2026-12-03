@@ -42,8 +42,9 @@ classdef TensorArray < Array
         end
     end
     % --- usage
-    % tao = tao0();
-    % tao = tao0([1 3 2]);
+    % tao = tao0; --> same obj, tao as ref
+    % tao = tao0(); --> give an identical copy
+    % tao = tao0([1 3 2]); --> give a copy using sub array
     % tao = tao1 +-*/ tao2;
     % field = field +-*/ tao;
     % numval = tao.value

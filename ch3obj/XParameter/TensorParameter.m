@@ -81,7 +81,13 @@ classdef TensorParameter < Parameter
             len = size(vin,1);
             dim = size(vin,2);
             % ---
-            if dim == 2
+            if dim == 1
+                % --- 
+                vout = zeros(len,1);
+                ix = find(vin);
+                vout(ix,1) = 1./vin(ix,1);
+                % ---
+            elseif dim == 2
                 % --- 
                 vout = zeros(len,2,2);
                 % ---
